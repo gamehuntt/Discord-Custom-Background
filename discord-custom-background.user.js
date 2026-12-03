@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Discord Custom Background
 // @namespace    http://tampermonkey.net/
-// @version      5.1.0
+// @version      5.2.0
 // @author       gamehuntt
 // @license      MIT
 // @homepageURL  https://github.com/gamehuntt/Discord-Custom-Background
@@ -33,7 +33,7 @@
    *  Config
    * ------------------------------------------------------------------ */
   const APP_NAME = "Discord Custom Background";
-  const VERSION = "5.1.0";
+  const VERSION = "5.2.0";
   const AUTHOR = "gamehuntt";
   const REPO_URL = "https://github.com/gamehuntt/Discord-Custom-Background";
 
@@ -60,6 +60,7 @@
     rotate: 0,
     zoom: 1,
     uniform: true, // same opacity on every panel
+    clear: false, // "Transparent Discord": panels, inputs and popouts all see-through
     freeze: false, // stop GIF/video animation (big CPU/GPU saver)
     activeId: null,
     tab: "library",
@@ -262,13 +263,17 @@
    *     very expensive); "dim" is just part of the overlay gradient
    *   - no substring attribute selectors across Discord's DOM
    * ------------------------------------------------------------------ */
+  // True when panels must be see-through (uniform overlay mode or Transparent Discord)
+  const flat = () => settings.uniform || settings.clear;
+
   function buildCSS() {
     return `
       html, body { background: transparent !important; }
 
       #${LAYER_ID} {
         position: fixed; inset: 0; z-index: 0; pointer-events: none;
-        overflow: hidden; background: var(--${NS}-bg, #000); contain: strict;
+        overflow: hidden; background: var(--${NS}-bg, #000); contain: layout paint style;
+        transform: translateZ(0);
       }
       #${LAYER_ID} > img, #${LAYER_ID} > video {
         position: absolute; inset: 0; width: 100%; height: 100%;
@@ -319,9 +324,13 @@
         --bg-surface-overlay: var(--${NS}-card) !important;
 
         /* popouts / modals stay opaque */
-        --background-floating: rgb(20 20 20 / 0.95) !important;
-        --background-nested-floating: rgb(20 20 20 / 0.95) !important;
+        --background-floating: var(--${NS}-float) !important;
+        --background-nested-floating: var(--${NS}-float) !important;
       }
+
+      /* Transparent Discord: keep text readable on any background */
+      html.${NS}-clear #app-mount { text-shadow: 0 1px 3px rgb(0 0 0 / 0.55); }
+      html.${NS}-clear.theme-light #app-mount { text-shadow: 0 1px 3px rgb(255 255 255 / 0.7); }
     `;
   }
 
@@ -329,10 +338,13 @@
   function applyRootVars() {
     const s = document.documentElement.style;
     const tint = isLight() ? "255 255 255" : "0 0 0";
-    const p = settings.uniform ? "transparent" : `rgb(${tint} / ${settings.opacity})`;
-    const card = `rgb(${tint} / 0.55)`;
+    const p = flat() ? "transparent" : `rgb(${tint} / ${settings.opacity})`;
+    const card = `rgb(${tint} / ${settings.clear ? 0.16 : 0.55})`;
+    const float = settings.clear ? `rgb(${isLight() ? "255 255 255" : "20 20 20"} / 0.62)` : "rgb(20 20 20 / 0.95)";
     if (s.getPropertyValue(`--${NS}-p`) !== p) s.setProperty(`--${NS}-p`, p);
     if (s.getPropertyValue(`--${NS}-card`) !== card) s.setProperty(`--${NS}-card`, card);
+    if (s.getPropertyValue(`--${NS}-float`) !== float) s.setProperty(`--${NS}-float`, float);
+    document.documentElement.classList.toggle(`${NS}-clear`, !!settings.clear);
   }
 
   // Layer vars: live on the layer element only (cheap to change, e.g. while dragging sliders).
@@ -341,8 +353,8 @@
     if (!layer) return;
     const s = layer.style;
     s.setProperty(`--${NS}-tint`, isLight() ? "255 255 255" : "0 0 0");
-    s.setProperty(`--${NS}-overlay`, String(settings.uniform ? settings.opacity : 0));
-    s.setProperty(`--${NS}-dim`, String(settings.dim));
+    s.setProperty(`--${NS}-overlay`, String(settings.clear ? 0 : settings.uniform ? settings.opacity : 0));
+    s.setProperty(`--${NS}-dim`, String(settings.clear ? 0 : settings.dim));
     s.setProperty(`--${NS}-filter`, settings.blur > 0 ? `blur(${settings.blur}px)` : "none");
 
     if (settings.mode === "color") s.setProperty(`--${NS}-bg`, colorCSS());
@@ -405,7 +417,7 @@
   }
 
   function scanPanels() {
-    if (!hasMedia || !settings.uniform || document.hidden) return;
+    if (!hasMedia || !flat() || document.hidden) return;
     const root = document.getElementById("app-mount");
     if (!root) return;
 
@@ -442,7 +454,7 @@
   let scanTimer = null;
   let lastScan = 0;
   function scheduleScan(delay = 600) {
-    if (scanTimer || !hasMedia || !settings.uniform) return;
+    if (scanTimer || !hasMedia || !flat()) return;
     const wait = Math.max(delay, lastScan + 1500 - Date.now()); // at most one scan per 1.5 s
     scanTimer = setTimeout(() => {
       scanTimer = null;
@@ -1280,16 +1292,29 @@
     const freezeRow = switchRow("Freeze animation", "Stops GIF/video motion. Biggest lag saver.", "freeze", () => {
       if (currentBlob) mountMedia(currentBlob);
     });
+    const opacityRow = slider({ label: "Overlay darkness (all panels)", key: "opacity", min: 0, max: 1, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%`, root: true });
+    const dimRow = slider({ label: "Background dim", key: "dim", min: 0, max: 0.9, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%` });
+    opacityRow.hidden = dimRow.hidden = !!settings.clear;
+    const clearRow = switchRow("Transparent Discord", "Panels, inputs and popouts all see-through. Needs an active background.", "clear", (on) => {
+      opacityRow.hidden = dimRow.hidden = on;
+      applyRootVars();
+      scheduleApply();
+      if (flat()) scheduleScan(0);
+      else unmarkAll();
+    });
+    clearRow.style.borderTop = "0";
+    clearRow.style.paddingTop = "0";
     const paneLook = h(
       "div",
       {},
-      slider({ label: "Overlay darkness (all panels)", key: "opacity", min: 0, max: 1, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%`, root: true }),
-      slider({ label: "Background dim", key: "dim", min: 0, max: 0.9, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%` }),
+      clearRow,
+      opacityRow,
+      dimRow,
       blurRow,
       switchRow("Same opacity on every panel", "Server list, channels, chat and members", "uniform", (on) => {
         applyRootVars();
         scheduleApply();
-        if (on) scheduleScan(0);
+        if (flat()) scheduleScan(0);
         else unmarkAll();
       }),
       freezeRow,
@@ -1586,8 +1611,21 @@
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        scheduleApply();
-        scheduleScan(300);
+        if (!hasMedia) return;
+        // Discord switches layouts at some widths and can drop styles / re-create panels
+        ensureStyle();
+        if (!document.getElementById(LAYER_ID)) {
+          if (settings.mode === "color") mountColor();
+          else if (currentBlob) mountMedia(currentBlob);
+        }
+        scheduleApply({ root: true });
+        // re-create panels render late, so rescan a few times (bypasses the 1.5 s throttle)
+        [0, 600, 1800].forEach((d) =>
+          setTimeout(() => {
+            lastScan = 0;
+            scheduleScan(0);
+          }, d)
+        );
       }, 150); // wait until the user stops resizing
     });
 
