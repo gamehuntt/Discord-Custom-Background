@@ -2,9 +2,9 @@
 
 # Discord Custom Background
 
-**Use an image, GIF or video as your Discord background, with matching panel opacity and a built-in file library.**
+**Use an image, GIF, video, solid color or gradient as your Discord background, with matching panel opacity, a built-in file library and a liquid-glass control panel.**
 
-[![Version](https://img.shields.io/badge/version-5.0.1-5865F2.svg)](https://github.com/gamehuntt/discord-custom-background)
+[![Version](https://img.shields.io/badge/version-5.1.0-5865F2.svg)](https://github.com/gamehuntt/discord-custom-background)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Type](https://img.shields.io/badge/type-userscript-orange.svg)](#ways-to-use-it)
 [![Stars](https://img.shields.io/github/stars/gamehuntt/Discord-Custom-Background?style=flat&color=yellow)](https://github.com/gamehuntt/Discord-Custom-Background/stargazers)
@@ -27,6 +27,7 @@
   - [Method 2: Browser with a userscript manager (automatic)](#method-2-browser-with-a-userscript-manager-automatic)
   - [Method 3: Discord PTB and Canary desktop apps](#method-3-discord-ptb-and-canary-desktop-apps)
   - [Method 4: Discord Stable desktop app](#method-4-discord-stable-desktop-app)
+  - [Method 5: BetterDiscord plugin (automatic on desktop)](#method-5-betterdiscord-plugin-automatic-on-desktop)
 - [Quick start](#quick-start)
 - [Using the panel](#using-the-panel)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -46,7 +47,7 @@
 
 ## Overview
 
-Discord Custom Background is a single-file userscript. It places your own image, GIF or video behind the Discord interface.
+Discord Custom Background is a single-file userscript. It places your own image, GIF, video, solid color or gradient behind the Discord interface.
 
 Discord paints each panel with its own semi-transparent colour, and these layers stack on top of each other. Because of this, the server list, channel list, chat and member list usually look different when you add a background. This project removes the panel colours and adds one shared overlay, so **all panels have the same opacity**.
 
@@ -57,11 +58,14 @@ The script has no dependencies. It makes no network requests. All of your files 
 | Area | What you get |
 | --- | --- |
 | **Media** | Image, GIF and video backgrounds (`png`, `jpg`, `webp`, `gif`, `mp4`, `webm`) |
+| **Colored backgrounds** | Pick a single color, or a two-color gradient with direction control (a direction pad plus a 0° to 359° angle slider), swap button and ready-made presets |
+| **Mode picker** | Switch between **Image** and **Colored** at the top of the panel. Each mode remembers its own settings |
+| **Glass interface** | The control panel is translucent with a frosted blur, and follows the dark and light Discord themes |
 | **Uniform opacity** | Server list, channel list, chat and member list or profile panel all share the same darkness |
 | **Library** | Every file is saved locally with a thumbnail. You can switch, rename or delete files at any time |
 | **Drag and drop** | Drop a file on the panel, or hold <kbd>Shift</kbd> while dragging a file anywhere over Discord |
 | **Zoom and rotation** | Zoom from 1× to 3×, rotate from 0° to 359°. Settings are remembered for each file |
-| **Appearance** | Overlay darkness, image dim and image blur sliders |
+| **Appearance** | Overlay darkness, background dim and image blur sliders |
 | **Performance** | Freeze animation option, and video pauses automatically when the tab is hidden |
 | **Themes** | Works with both the dark and the light Discord theme |
 | **Privacy** | No tracking, no analytics and no network requests |
@@ -76,6 +80,7 @@ The methods below are listed from the easiest to the most advanced. Choose the o
 | 2 | [**Browser with a userscript manager**](#method-2-browser-with-a-userscript-manager-automatic) | Discord in a web browser | Easy | Yes |
 | 3 | [**Discord PTB and Canary apps**](#method-3-discord-ptb-and-canary-desktop-apps) | Discord desktop apps (test versions) | Easy | No, paste again after each restart |
 | 4 | [**Discord Stable app**](#method-4-discord-stable-desktop-app) | Official Discord desktop app | Medium | No, paste again after each restart |
+| 5 | [**BetterDiscord plugin**](#method-5-betterdiscord-plugin-automatic-on-desktop) | Discord desktop apps (Stable, PTB, Canary) | Easy | Yes |
 
 > [!NOTE]
 > The Discord mobile apps (iOS and Android) are **not supported**.
@@ -88,6 +93,20 @@ The methods below are listed from the easiest to the most advanced. Choose the o
 ## Installation
 
 The script file is here: **[discord-custom-background.user.js](https://raw.githubusercontent.com/gamehuntt/discord-custom-background/main/discord-custom-background.user.js)**
+
+### Method 5: BetterDiscord plugin (automatic on desktop)
+
+A userscript manager cannot run inside the Discord desktop app. [BetterDiscord](https://betterdiscord.app/) is a client loader that starts plugins by itself every time Discord opens, so you never paste anything.
+
+1. **Install BetterDiscord** from its official site and choose your Discord version (Stable, PTB or Canary).
+2. **Download the plugin:** `DiscordCustomBackground.plugin.js` from this repository.
+3. **Add it.** In Discord open **Settings → Plugins → Open Plugins Folder**, and drop the file in.
+4. **Enable it** with the switch in the Plugins list. The round button appears at the bottom right.
+
+It loads on every start from then on. To turn it off, disable it in the Plugins list and press <kbd>Ctrl</kbd>+<kbd>R</kbd>.
+
+> [!NOTE]
+> The plugin file is generated from `discord-custom-background.user.js` and contains the same code. It makes no network requests. BetterDiscord is a third-party client modification and is used at your own risk (see the [disclaimer](#disclaimer)).
 
 ### Method 1: Browser console (easiest)
 
@@ -210,10 +229,13 @@ Paste the script and press <kbd>Enter</kbd>. If asked, type `allow pasting` firs
 | Tab | Purpose |
 | --- | --- |
 | **Library** | Add files and see all saved backgrounds. Click a thumbnail to apply it. Hover over a thumbnail to rename (✎) or delete (✖) it. **Delete all** removes every saved file. |
+| **Color** | Only in Colored mode. Choose **Single color** or **Gradient**, set the colors with the picker or a hex code, set the direction with the pad or the **Angle** slider, **Swap colors**, or tap a preset. |
 | **Adjust** | **Zoom** (1× to 3×), **Rotation** (0° to 359°), **Rotate 90°** and **Reset**. Values are saved separately for each file. |
-| **Look** | **Overlay darkness** (applies equally to all panels), **Image dim**, **Image blur**, **Same opacity on every panel** switch, **Freeze animation** switch, **Re-scan panels** button and **Turn off background** button. |
+| **Look** | **Overlay darkness** (applies equally to all panels), **Background dim**, **Image blur** (Image mode only), **Same opacity on every panel** switch, **Freeze animation** switch (Image mode only), **Re-scan panels** button and **Turn off background** button. |
 
-**Turn off background** only hides the background. Your files stay in the library.
+Use the **Image / Colored** switch at the top of the panel to choose a mode. In Colored mode the Library and Adjust tabs are hidden and the Color tab appears. Switching back to Image mode restores your last image.
+
+**Turn off background** only hides the background. Your files stay in the library, and your colors are remembered.
 
 ## Keyboard shortcuts
 
@@ -260,7 +282,7 @@ The script does not collect, send or share any data. Everything is stored locall
 | Storage | Name | Contents |
 | --- | --- | --- |
 | IndexedDB | `cbg-db` | Your files, thumbnails and per-file zoom and rotation |
-| localStorage | `cbg-settings` | Slider values and switches |
+| localStorage | `cbg-settings` | Slider values, switches, mode, colors and gradient direction |
 
 Each browser, and each Discord app (Stable, PTB and Canary), keeps its **own** separate storage. A library created in one is not visible in the others.
 
